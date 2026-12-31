@@ -970,7 +970,11 @@ jobs:
               override fun onResume() { super.onResume(); rv.adapter?.notifyDataSetChanged() }
           }
           EOF
-
+      - name: Fix code
+        run: |
+          cd app/src/main/java/com/khodayeeshgh/player
+          sed -i 's/inner class VH(view: View)/inner class VH(val view: View)/' MainActivity.kt SettingsActivity.kt
+          sed -i 's/android\.R\.drawable\.ic_media_music/R.drawable.ic_play/g' MusicPlayerActivity.kt
       - name: Build APK
         run: gradle assembleDebug --no-daemon
 
