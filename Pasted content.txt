@@ -1,0 +1,981 @@
+name: Build KhodayeEshgh APK
+on: [push, workflow_dispatch]
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Create project files
+        run: |
+          mkdir -p app/src/main/java/com/khodayeeshgh/player
+          mkdir -p app/src/main/res/layout app/src/main/res/values app/src/main/res/xml app/src/main/res/drawable
+
+          cat > gradle.properties <<'EOF'
+          org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+          android.useAndroidX=true
+          EOF
+
+          cat > settings.gradle.kts <<'EOF'
+          pluginManagement {
+              repositories {
+                  google()
+                  mavenCentral()
+                  gradlePluginPortal()
+              }
+          }
+          dependencyResolutionManagement {
+              repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          rootProject.name = "KhodayeEshgh"
+          include(":app")
+          EOF
+
+          cat > build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application") version "8.5.2" apply false
+              id("org.jetbrains.kotlin.android") version "1.9.24" apply false
+          }
+          EOF
+
+          cat > app/build.gradle.kts <<'EOF'
+          plugins {
+              id("com.android.application")
+              id("org.jetbrains.kotlin.android")
+          }
+          android {
+              namespace = "com.khodayeeshgh.player"
+              compileSdk = 34
+              defaultConfig {
+                  applicationId = "com.khodayeeshgh.player"
+                  minSdk = 21
+                  targetSdk = 34
+                  versionCode = 1
+                  versionName = "1.0"
+              }
+              buildTypes {
+                  release {
+                      isMinifyEnabled = false
+                  }
+              }
+              compileOptions {
+                  sourceCompatibility = JavaVersion.VERSION_17
+                  targetCompatibility = JavaVersion.VERSION_17
+              }
+              kotlinOptions {
+                  jvmTarget = "17"
+              }
+          }
+          dependencies {
+              implementation("androidx.core:core-ktx:1.13.1")
+              implementation("androidx.recyclerview:recyclerview:1.3.2")
+              implementation("androidx.cardview:cardview:1.0.0")
+              implementation("androidx.media3:media3-exoplayer:1.4.1")
+              implementation("org.videolan.android:libvlc-all:3.5.1")
+              implementation("com.github.bumptech.glide:glide:4.16.0")
+          }
+          EOF
+
+          cat > app/src/main/AndroidManifest.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32"/>
+              <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="29"/>
+              <uses-permission android:name="android.permission.READ_MEDIA_VIDEO"/>
+              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO"/>
+              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES"/>
+              <uses-permission android:name="android.permission.MANAGE_EXTERNAL_STORAGE" tools:ignore="ScopedStorage"/>
+              <uses-feature android:name="android.software.leanback" android:required="false"/>
+              <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
+              <application android:label="خدای عشق" android:icon="@drawable/ic_launcher" android:banner="@drawable/banner" android:theme="@style/Theme.KhodayeEshgh" android:allowBackup="true">
+                  <activity android:name=".MainActivity" android:exported="true">
+                      <intent-filter>
+                          <action android:name="android.intent.action.MAIN"/>
+                          <category android:name="android.intent.category.LAUNCHER"/>
+                          <category android:name="android.intent.category.LEANBACK_LAUNCHER"/>
+                      </intent-filter>
+                  </activity>
+                  <activity android:name=".MediaListActivity"/>
+                  <activity android:name=".ExplorerActivity"/>
+                  <activity android:name=".VideoPlayerActivity" android:screenOrientation="landscape" android:configChanges="orientation|screenSize|keyboardHidden"/>
+                  <activity android:name=".MusicPlayerActivity"/>
+                  <activity android:name=".ImageViewerActivity"/>
+                  <activity android:name=".VaultActivity"/>
+                  <activity android:name=".SettingsActivity"/>
+                  <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.provider" android:exported="false" android:grantUriPermissions="true">
+                      <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/file_paths"/>
+                  </provider>
+              </application>
+          </manifest>
+          EOF
+
+          cat > app/src/main/res/values/themes.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <resources>
+              <style name="Theme.KhodayeEshgh" parent="android:Theme.Material.NoActionBar">
+                  <item name="android:windowBackground">@android:color/black</item>
+              </style>
+          </resources>
+          EOF
+
+          cat > app/src/main/res/xml/file_paths.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <paths>
+              <external-path name="external" path="."/>
+              <external-files-path name="extfiles" path="."/>
+              <files-path name="files" path="."/>
+              <cache-path name="cache" path="."/>
+          </paths>
+          EOF
+
+          cat > app/src/main/res/drawable/banner.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <shape xmlns:android="http://schemas.android.com/apk/res/android">
+              <gradient android:startColor="#FF0F5B" android:endColor="#7B00FF" android:angle="45"/>
+          </shape>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_launcher.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+              <item>
+                  <shape android:shape="oval">
+                      <gradient android:startColor="#FF0F5B" android:endColor="#7B00FF" android:angle="45"/>
+                  </shape>
+              </item>
+              <item android:drawable="@drawable/ic_play" android:gravity="center"/>
+          </layer-list>
+          EOF
+
+          cat > app/src/main/res/drawable/ic_play.xml <<'EOF'
+          <?xml version="1.0" encoding="utf-8"?>
+          <vector xmlns:android="http://schemas.android.com/apk/res/android"
+              android:width="48dp" android:height="48dp"
+              android:viewportWidth="24" android:viewportHeight="24">
+              <path android:fillColor="#FFFFFF" android:pathData="M8,5v14l11,-7z"/>
+          </vector>
+          EOF
+
+          cat > app/src/main/res/layout/activity_main.xml <<'EOF'
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+              <com.khodayeeshgh.player.AnimatedBackgroundView android:layout_width="match_parent" android:layout_height="match_parent"/>
+              <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="24dp">
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="خدای عشق ❤️" android:textColor="#FFFFFF" android:textSize="38sp" android:textStyle="bold" android:gravity="center"/>
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="پخش‌کننده هوشمند ویدیو، موسیقی و عکس" android:textColor="#EEEEEE" android:textSize="17sp" android:gravity="center" android:layout_marginTop="6dp"/>
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="سازگار با Android و Android TV" android:textColor="#CCCCCC" android:textSize="13sp" android:gravity="center"/>
+                  <androidx.recyclerview.widget.RecyclerView android:id="@+id/menuRecycler" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="18dp" android:padding="10dp" android:clipToPadding="false"/>
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="ساخته شده با عشق توسط خدای عشق" android:textColor="#DDFFFFFF" android:gravity="center" android:textSize="13sp"/>
+              </LinearLayout>
+          </FrameLayout>
+          EOF
+
+          cat > app/src/main/res/layout/item_menu.xml <<'EOF'
+          <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="8dp" android:focusable="true" app:cardCornerRadius="22dp" app:cardElevation="14dp" app:cardBackgroundColor="#55111111">
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:padding="20dp">
+                  <TextView android:id="@+id/menuIcon" android:layout_width="wrap_content" android:layout_height="wrap_content" android:textSize="42sp"/>
+                  <TextView android:id="@+id/menuTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="19sp" android:gravity="center" android:layout_marginTop="10dp"/>
+                  <TextView android:id="@+id/menuSub" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#DDDDDD" android:textSize="13sp" android:gravity="center" android:layout_marginTop="4dp"/>
+              </LinearLayout>
+          </androidx.cardview.widget.CardView>
+          EOF
+
+          cat > app/src/main/res/layout/activity_list.xml <<'EOF'
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+              <com.khodayeeshgh.player.AnimatedBackgroundView android:layout_width="match_parent" android:layout_height="match_parent"/>
+              <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="16dp">
+                  <TextView android:id="@+id/titleText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="25sp" android:textStyle="bold"/>
+                  <TextView android:id="@+id/pathText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#CCCCCC" android:textSize="12sp" android:layout_marginTop="4dp"/>
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginTop="8dp">
+                      <Button android:id="@+id/internalBtn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="حافظه داخلی" android:focusable="true" android:visibility="gone"/>
+                      <Button android:id="@+id/rootBtn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="همه درایوها / USB" android:focusable="true" android:visibility="gone"/>
+                      <Button android:id="@+id/upBtn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⬆ بالاتر" android:focusable="true" android:visibility="gone"/>
+                  </LinearLayout>
+                  <androidx.recyclerview.widget.RecyclerView android:id="@+id/recycler" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="10dp"/>
+              </LinearLayout>
+          </FrameLayout>
+          EOF
+
+          cat > app/src/main/res/layout/item_media.xml <<'EOF'
+          <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_margin="6dp" android:focusable="true" app:cardCornerRadius="18dp" app:cardElevation="10dp" app:cardBackgroundColor="#66111111">
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:padding="12dp" android:gravity="center_vertical">
+                  <FrameLayout android:layout_width="64dp" android:layout_height="64dp">
+                      <ImageView android:id="@+id/thumbImage" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop"/>
+                      <TextView android:id="@+id/thumbEmoji" android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:textSize="34sp"/>
+                  </FrameLayout>
+                  <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:layout_marginStart="12dp">
+                      <TextView android:id="@+id/titleText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" android:maxLines="2"/>
+                      <TextView android:id="@+id/subText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#CCCCCC" android:textSize="12sp" android:layout_marginTop="4dp"/>
+                  </LinearLayout>
+                  <TextView android:id="@+id/moreBtn" android:layout_width="48dp" android:layout_height="48dp" android:text="⋮" android:textColor="#FFFFFF" android:textSize="26sp" android:gravity="center" android:focusable="true"/>
+              </LinearLayout>
+          </androidx.cardview.widget.CardView>
+          EOF
+
+          cat > app/src/main/res/layout/activity_video.xml <<'EOF'
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000">
+              <org.videolan.libvlc.util.VLCVideoLayout android:id="@+id/videoLayout" android:layout_width="match_parent" android:layout_height="match_parent"/>
+              <TextView android:id="@+id/titleText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="16sp" android:padding="14dp"/>
+              <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:orientation="vertical" android:padding="14dp">
+                  <SeekBar android:id="@+id/seekBar" android:layout_width="match_parent" android:layout_height="wrap_content"/>
+                  <TextView android:id="@+id/timeText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:gravity="center"/>
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="horizontal">
+                      <Button android:id="@+id/btnBack10" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⏪ ۱۰ ثانیه" android:focusable="true"/>
+                      <Button android:id="@+id/btnPlay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⏸ توقف" android:focusable="true"/>
+                      <Button android:id="@+id/btnForward10" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="۱۰ ثانیه ⏩" android:focusable="true"/>
+                      <Button android:id="@+id/btnSpeed" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="سرعت 1x" android:focusable="true"/>
+                      <Button android:id="@+id/btnBack" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="بازگشت" android:focusable="true"/>
+                  </LinearLayout>
+              </LinearLayout>
+          </FrameLayout>
+          EOF
+
+          cat > app/src/main/res/layout/activity_music.xml <<'EOF'
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+              <com.khodayeeshgh.player.AnimatedBackgroundView android:layout_width="match_parent" android:layout_height="match_parent"/>
+              <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="24dp">
+                  <TextView android:id="@+id/titleText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="22sp" android:textStyle="bold" android:gravity="center" android:maxLines="2"/>
+                  <TextView android:id="@+id/subText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#CCCCCC" android:gravity="center" android:textSize="13sp" android:layout_marginTop="6dp"/>
+                  <ImageView android:id="@+id/albumImage" android:layout_width="220dp" android:layout_height="220dp" android:layout_marginTop="22dp" android:background="#33000000" android:scaleType="centerCrop"/>
+                  <com.khodayeeshgh.player.VisualizerView android:id="@+id/visualizer" android:layout_width="match_parent" android:layout_height="86dp" android:layout_marginTop="18dp"/>
+                  <SeekBar android:id="@+id/seekBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="10dp"/>
+                  <TextView android:id="@+id/timeText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:gravity="center"/>
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:orientation="horizontal" android:layout_marginTop="12dp">
+                      <Button android:id="@+id/btnPrev" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⏮ قبلی" android:focusable="true"/>
+                      <Button android:id="@+id/btnPlay" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="⏸ توقف" android:focusable="true"/>
+                      <Button android:id="@+id/btnNext" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="بعدی ⏭" android:focusable="true"/>
+                  </LinearLayout>
+              </LinearLayout>
+          </FrameLayout>
+          EOF
+
+          cat > app/src/main/res/layout/activity_vault.xml <<'EOF'
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+              <com.khodayeeshgh.player.AnimatedBackgroundView android:layout_width="match_parent" android:layout_height="match_parent"/>
+              <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="22dp">
+                  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="🔒 پوشه مخفی" android:textColor="#FFFFFF" android:textSize="28sp" android:textStyle="bold" android:gravity="center"/>
+                  <TextView android:id="@+id/hintText" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#DDDDDD" android:gravity="center" android:layout_marginTop="10dp"/>
+                  <TextView android:id="@+id/pinDots" android:layout_width="match_parent" android:layout_height="wrap_content" android:textColor="#FFFFFF" android:textSize="34sp" android:gravity="center" android:layout_marginTop="14dp"/>
+                  <LinearLayout android:id="@+id/pinContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:layout_marginTop="12dp"/>
+                  <Button android:id="@+id/lockBtn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🔒 قفل کردن" android:focusable="true" android:visibility="gone" android:layout_gravity="center"/>
+                  <androidx.recyclerview.widget.RecyclerView android:id="@+id/vaultRecycler" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:visibility="gone" android:layout_marginTop="12dp"/>
+              </LinearLayout>
+          </FrameLayout>
+          EOF
+
+          cat > app/src/main/res/layout/activity_settings.xml <<'EOF'
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent">
+              <com.khodayeeshgh.player.AnimatedBackgroundView android:layout_width="match_parent" android:layout_height="match_parent"/>
+              <ScrollView android:layout_width="match_parent" android:layout_height="match_parent">
+                  <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="22dp">
+                      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="⚙️ تنظیمات" android:textColor="#FFFFFF" android:textSize="28sp" android:textStyle="bold"/>
+                      <Button android:id="@+id/changePinBtn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🔐 تغییر رمز پوشه مخفی" android:focusable="true" android:layout_marginTop="18dp"/>
+                      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="🎨 انتخاب تم برنامه" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" android:layout_marginTop="24dp"/>
+                      <androidx.recyclerview.widget.RecyclerView android:id="@+id/themeRecycler" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp"/>
+                      <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="درباره برنامه" android:textColor="#FFFFFF" android:textSize="20sp" android:textStyle="bold" android:layout_marginTop="28dp"/>
+                      <androidx.cardview.widget.CardView xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" app:cardCornerRadius="20dp" app:cardElevation="12dp" app:cardBackgroundColor="#55111111" android:layout_marginTop="12dp">
+                          <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="20dp">
+                              <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="سازنده برنامه: خدای عشق ❤️" android:textColor="#FFFFFF" android:textSize="18sp" android:textStyle="bold" android:gravity="center"/>
+                              <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="تقدیم به تمام اونایی که دارن از این پلتفرم خدای عشق استفاده میکنن ❤️" android:textColor="#EEEEEE" android:textSize="16sp" android:gravity="center" android:layout_marginTop="14dp"/>
+                              <TextView android:id="@+id/instaText" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="📸 پیج اینستاگرام: Hasan_m6824" android:textColor="#FFD700" android:textSize="17sp" android:textStyle="bold" android:gravity="center" android:layout_marginTop="14dp" android:focusable="true"/>
+                          </LinearLayout>
+                      </androidx.cardview.widget.CardView>
+                      <View android:layout_width="match_parent" android:layout_height="50dp"/>
+                  </LinearLayout>
+              </ScrollView>
+          </FrameLayout>
+          EOF
+
+          cat > app/src/main/res/layout/item_theme.xml <<'EOF'
+          <androidx.cardview.widget.CardView xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="150dp" android:layout_height="112dp" android:layout_margin="8dp" android:focusable="true" app:cardCornerRadius="18dp" app:cardElevation="12dp">
+              <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical">
+                  <View android:id="@+id/themePreview" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1"/>
+                  <TextView android:id="@+id/themeName" android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center" android:padding="8dp" android:textStyle="bold"/>
+              </LinearLayout>
+          </androidx.cardview.widget.CardView>
+          EOF
+
+          cat > app/src/main/res/layout/activity_image.xml <<'EOF'
+          <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#000000">
+              <ImageView android:id="@+id/imageView" android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="fitCenter"/>
+          </FrameLayout>
+          EOF
+
+          cat > app/src/main/java/com/khodayeeshgh/player/Views.kt <<'EOF'
+          package com.khodayeeshgh.player
+          import android.content.Context
+          import android.graphics.Canvas
+          import android.graphics.Color
+          import android.graphics.LinearGradient
+          import android.graphics.Paint
+          import android.graphics.Shader
+          import android.util.AttributeSet
+          import android.view.View
+          import kotlin.math.abs
+          import kotlin.math.cos
+          import kotlin.math.sin
+
+          class AnimatedBackgroundView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
+              private val paint = Paint()
+              private val handler = android.os.Handler(android.os.Looper.getMainLooper())
+              private val runnable = object : Runnable {
+                  override fun run() { invalidate(); handler.postDelayed(this, 16) }
+              }
+              init { handler.post(runnable) }
+              override fun onDetachedFromWindow() { handler.removeCallbacks(runnable); super.onDetachedFromWindow() }
+              override fun onDraw(canvas: Canvas) {
+                  super.onDraw(canvas)
+                  if (width == 0 || height == 0) return
+                  val c = ThemeManager.get(context).colors
+                  val t = ((System.currentTimeMillis() % 9000) / 9000f)
+                  val grad = LinearGradient(0f, 0f, width * (0.5f + 0.5f * t), height.toFloat(), intArrayOf(c[0], c[1], c[2]), null, Shader.TileMode.MIRROR)
+                  paint.shader = grad
+                  canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), paint)
+                  paint.shader = null
+                  paint.color = Color.argb(45, 255, 255, 255)
+                  val now = System.currentTimeMillis()
+                  for (i in 0 until 28) {
+                      val px = ((i * 197L + now / 35) % (width + 120)).toFloat()
+                      val py = (height - ((now / 45 + i * 113L) % (height + 120))).toFloat()
+                      canvas.drawCircle(px, py, (5 + (i % 5) * 3).toFloat(), paint)
+                  }
+              }
+          }
+
+          class VisualizerView @JvmOverloads constructor(ctx: Context, attrs: AttributeSet? = null) : View(ctx, attrs) {
+              var playing = false
+              private val paint = Paint(Paint.ANTI_ALIAS_FLAG)
+              override fun onDraw(canvas: Canvas) {
+                  super.onDraw(canvas)
+                  if (width == 0 || height == 0) return
+                  paint.color = ThemeManager.get(context).accent
+                  val bars = 28
+                  val bw = width.toFloat() / bars
+                  val now = System.currentTimeMillis()
+                  for (i in 0 until bars) {
+                      val wave = if (playing) (0.35 + 0.65 * abs(sin(now / 300.0 + i * 0.7)) * abs(cos(now / 500.0 + i))) else (0.12 + 0.05 * sin(now / 800.0 + i))
+                      val h = (height * wave).toFloat().coerceAtLeast(6f)
+                      paint.alpha = (80 + (wave * 175).toInt()).coerceIn(80, 255)
+                      canvas.drawRoundRect(i * bw + 3, height - h, i * bw + bw - 6, height.toFloat(), 12f, 12f, paint)
+                  }
+                  postInvalidateDelayed(40)
+              }
+          }
+          EOF
+
+          cat > app/src/main/java/com/khodayeeshgh/player/Helpers.kt <<'EOF'
+          package com.khodayeeshgh.player
+          import android.content.Context
+          import android.content.Intent
+          import android.graphics.Color
+          import android.os.Environment
+          import android.os.Handler
+          import android.os.Looper
+          import android.widget.Toast
+          import androidx.core.content.FileProvider
+          import java.io.File
+          import java.util.Locale
+
+          object ThemeManager {
+              data class AppTheme(val name: String, val colors: List<Int>, val accent: Int)
+              val themes = listOf(
+                  AppTheme("عشق نئونی ❤️", listOf(Color.parseColor("#FF0F5B"), Color.parseColor("#7B00FF"), Color.parseColor("#0D001A")), Color.parseColor("#FF4D8D")),
+                  AppTheme("کهکشان سه‌بعدی 🌌", listOf(Color.parseColor("#0033FF"), Color.parseColor("#7B00FF"), Color.parseColor("#000010")), Color.parseColor("#4D7CFF")),
+                  AppTheme("غروب عاشقانه 🌅", listOf(Color.parseColor("#FF8000"), Color.parseColor("#FF0066"), Color.parseColor("#1A0026")), Color.parseColor("#FF9E4D")),
+                  AppTheme("اقیانوس 🌊", listOf(Color.parseColor("#00C2FF"), Color.parseColor("#0066FF"), Color.parseColor("#001A33")), Color.parseColor("#33D6FF")),
+                  AppTheme("ماتریکس 💚", listOf(Color.parseColor("#00FF41"), Color.parseColor("#003B00"), Color.parseColor("#000000")), Color.parseColor("#00FF7A")),
+                  AppTheme("طلایی لوکس 👑", listOf(Color.parseColor("#8A6D00"), Color.parseColor("#FFD700"), Color.parseColor("#120D00")), Color.parseColor("#FFD700")),
+                  AppTheme("آتش عشق 🔥", listOf(Color.parseColor("#FF0000"), Color.parseColor("#FF6A00"), Color.parseColor("#1A0000")), Color.parseColor("#FF4D4D")),
+                  AppTheme("یخی ❄️", listOf(Color.parseColor("#00E5FF"), Color.parseColor("#2979FF"), Color.parseColor("#001233")), Color.parseColor("#70F3FF"))
+              )
+              fun index(ctx: Context) = ctx.getSharedPreferences("khodayeeshgh", Context.MODE_PRIVATE).getInt("theme", 0).coerceIn(0, themes.lastIndex)
+              fun get(ctx: Context) = themes[index(ctx)]
+              fun save(ctx: Context, i: Int) { ctx.getSharedPreferences("khodayeeshgh", Context.MODE_PRIVATE).edit().putInt("theme", i).apply() }
+          }
+
+          data class MediaItem(val name: String, val path: String, val duration: Long = 0, val size: Long = 0)
+
+          object MediaUtil {
+              val videoExts = setOf("mp4","mkv","avi","mov","webm","3gp","ts","m2ts","mts","flv","wmv","mpg","mpeg","m4v","vob")
+              val audioExts = setOf("mp3","wav","aac","ogg","flac","m4a","opus","wma","aiff")
+              val imageExts = setOf("jpg","jpeg","png","webp","gif","bmp","heic")
+              fun getType(name: String, isFolder: Boolean = false): String {
+                  if (isFolder) return "folder"
+                  val e = name.substringAfterLast(".", "").lowercase(Locale.ROOT)
+                  return when (e) {
+                      in videoExts -> "video"
+                      in audioExts -> "audio"
+                      in imageExts -> "image"
+                      else -> "file"
+                  }
+              }
+              fun formatTime(ms: Long): String {
+                  if (ms <= 0) return "00:00"
+                  val s = ms / 1000; val h = s / 3600; val m = (s % 3600) / 60; val sec = s % 60
+                  return if (h > 0) String.format(Locale.ROOT, "%02d:%02d:%02d", h, m, sec) else String.format(Locale.ROOT, "%02d:%02d", m, sec)
+              }
+              fun formatSize(b: Long): String {
+                  if (b < 1024) return "$b B"
+                  val kb = b / 1024.0
+                  if (kb < 1024) return String.format(Locale.ROOT, "%.1f KB", kb)
+                  val mb = kb / 1024
+                  if (mb < 1024) return String.format(Locale.ROOT, "%.1f MB", mb)
+                  return String.format(Locale.ROOT, "%.2f GB", mb / 1024)
+              }
+              fun play(ctx: Context, path: String) {
+                  val f = File(path)
+                  val intent = when (getType(f.name, f.isDirectory)) {
+                      "video" -> Intent(ctx, VideoPlayerActivity::class.java)
+                      "audio" -> Intent(ctx, MusicPlayerActivity::class.java)
+                      "image" -> Intent(ctx, ImageViewerActivity::class.java)
+                      else -> null
+                  }
+                  if (intent == null) { Toast.makeText(ctx, "این فرمت با پخش‌کننده باز نمی‌شود", Toast.LENGTH_SHORT).show(); return }
+                  intent.putExtra("path", path); ctx.startActivity(intent)
+              }
+          }
+
+          object VaultManager {
+              fun vaultDir(ctx: Context): File {
+                  val d = File(ctx.filesDir, "secret_vault"); if (!d.exists()) d.mkdirs()
+                  val n = File(d, ".nomedia"); if (!n.exists()) n.createNewFile()
+                  return d
+              }
+              fun getPin(ctx: Context) = ctx.getSharedPreferences("vault", Context.MODE_PRIVATE).getString("pin", null)
+              fun savePin(ctx: Context, pin: String) { ctx.getSharedPreferences("vault", Context.MODE_PRIVATE).edit().putString("pin", pin).apply() }
+          }
+
+          object FileActions {
+              private fun toast(ctx: Context, msg: String) { Handler(Looper.getMainLooper()).post { Toast.makeText(ctx, msg, Toast.LENGTH_LONG).show() } }
+              fun copyFile(src: File, dest: File): Boolean {
+                  return try { dest.parentFile?.mkdirs(); src.inputStream().use { i -> dest.outputStream().use { o -> i.copyTo(o) } }; true } catch (e: Exception) { false }
+              }
+              fun downloadDir() = File(Environment.getExternalStoragePublicDirectory(Environment.DIRECTORY_DOWNLOADS), "KhodayeEshgh")
+              fun show(ctx: Context, item: MediaItem, fromVault: Boolean = false) {
+                  val options = if (fromVault) arrayOf("▶️ پخش / مشاهده", "⬆️ انتقال به دانلود", "🗑️ حذف از پوشه مخفی")
+                      else arrayOf("▶️ پخش / مشاهده", "🔒 انتقال به پوشه مخفی", "📁 کپی در دانلود", "🔗 اشتراک‌گذاری")
+                  android.app.AlertDialog.Builder(ctx).setTitle(item.name).setItems(options) { _, which ->
+                      if (fromVault) {
+                          when (which) {
+                              0 -> MediaUtil.play(ctx, item.path)
+                              1 -> Thread { val dest = File(downloadDir(), item.name); if (copyFile(File(item.path), dest)) { File(item.path).delete(); toast(ctx, "به دانلود منتقل شد ✅") } else toast(ctx, "خطا در انتقال") }.start()
+                              2 -> Thread { if (File(item.path).delete()) toast(ctx, "حذف شد") }.start()
+                          }
+                      } else {
+                          when (which) {
+                              0 -> MediaUtil.play(ctx, item.path)
+                              1 -> Thread { val dest = File(VaultManager.vaultDir(ctx), item.name); if (copyFile(File(item.path), dest)) { val ok = File(item.path).delete(); toast(ctx, if (ok) "به پوشه مخفی منتقل شد 🔒" else "کپی شد ولی فایل اصلی ماند") } else toast(ctx, "خطا در انتقال") }.start()
+                              2 -> Thread { val dest = File(downloadDir(), item.name); if (copyFile(File(item.path), dest)) toast(ctx, "در دانلود کپی شد ✅") else toast(ctx, "خطا در کپی") }.start()
+                              3 -> share(ctx, item)
+                          }
+                      }
+                  }.show()
+              }
+              fun share(ctx: Context, item: MediaItem) {
+                  try {
+                      val uri = FileProvider.getUriForFile(ctx, ctx.packageName + ".provider", File(item.path))
+                      val send = Intent(Intent.ACTION_SEND).apply { type = "*/*"; putExtra(Intent.EXTRA_STREAM, uri); addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+                      ctx.startActivity(Intent.createChooser(send, "اشتراک‌گذاری"))
+                  } catch (e: Exception) { Toast.makeText(ctx, "اشتراک‌گذاری ممکن نشد", Toast.LENGTH_SHORT).show() }
+              }
+          }
+          EOF
+
+          cat > app/src/main/java/com/khodayeeshgh/player/MediaAdapter.kt <<'EOF'
+          package com.khodayeeshgh.player
+          import android.view.LayoutInflater
+          import android.view.View
+          import android.view.ViewGroup
+          import android.widget.ImageView
+          import android.widget.TextView
+          import androidx.recyclerview.widget.RecyclerView
+          import com.bumptech.glide.Glide
+          import java.io.File
+
+          class MediaAdapter(private var items: MutableList<MediaItem>, private val onClick: (MediaItem) -> Unit, private val onMore: (MediaItem) -> Unit) : RecyclerView.Adapter<MediaAdapter.VH>() {
+              override fun onCreateViewHolder(p: ViewGroup, v: Int): VH = VH(LayoutInflater.from(p.context).inflate(R.layout.item_media, p, false))
+              override fun getItemCount() = items.size
+              override fun onBindViewHolder(h: VH, pos: Int) { h.bind(items[pos], onClick, onMore) }
+              class VH(view: View) : RecyclerView.ViewHolder(view) {
+                  val title = view.findViewById<TextView>(R.id.titleText)
+                  val sub = view.findViewById<TextView>(R.id.subText)
+                  val thumb = view.findViewById<ImageView>(R.id.thumbImage)
+                  val emoji = view.findViewById<TextView>(R.id.thumbEmoji)
+                  val more = view.findViewById<TextView>(R.id.moreBtn)
+                  fun bind(item: MediaItem, onClick: (MediaItem) -> Unit, onMore: (MediaItem) -> Unit) {
+                      title.text = item.name
+                      val f = File(item.path); val type = MediaUtil.getType(item.name, f.isDirectory)
+                      emoji.text = when (type) { "folder" -> "📁"; "video" -> "🎬"; "audio" -> "🎵"; "image" -> "🖼️"; else -> "📄" }
+                      sub.text = when (type) {
+                          "folder" -> "پوشه"
+                          "video" -> "${MediaUtil.formatTime(item.duration)} • ${MediaUtil.formatSize(item.size)}"
+                          "audio" -> "${MediaUtil.formatTime(item.duration)} • ${MediaUtil.formatSize(item.size)}"
+                          else -> MediaUtil.formatSize(item.size)
+                      }
+                      if (type == "image" || type == "video") { thumb.visibility = View.VISIBLE; emoji.visibility = View.GONE; Glide.with(itemView.context).load(f).centerCrop().placeholder(android.R.drawable.ic_menu_slideshow).into(thumb) }
+                      else { thumb.visibility = View.GONE; emoji.visibility = View.VISIBLE }
+                      itemView.setOnClickListener { onClick(item) }
+                      more.setOnClickListener { onMore(item) }
+                      itemView.setOnLongClickListener { onMore(item); true }
+                      itemView.cameraDistance = 9000 * itemView.resources.displayMetrics.density
+                      itemView.setOnFocusChangeListener { v, has ->
+                          if (has) v.animate().scaleX(1.05f).scaleY(1.05f).rotationY(-8f).rotationX(4f).setDuration(170).start()
+                          else v.animate().scaleX(1f).scaleY(1f).rotationY(0f).rotationX(0f).setDuration(170).start()
+                      }
+                  }
+              }
+          }
+          EOF
+
+          cat > app/src/main/java/com/khodayeeshgh/player/MainActivity.kt <<'EOF'
+          package com.khodayeeshgh.player
+          import android.Manifest
+          import android.app.Activity
+          import android.content.Intent
+          import android.content.res.Configuration
+          import android.net.Uri
+          import android.os.Build
+          import android.os.Bundle
+          import android.os.Environment
+          import android.provider.Settings
+          import android.view.LayoutInflater
+          import android.view.View
+          import android.view.ViewGroup
+          import android.widget.TextView
+          import androidx.recyclerview.widget.GridLayoutManager
+          import androidx.recyclerview.widget.RecyclerView
+
+          class MainActivity : Activity() {
+              data class Menu(val title: String, val sub: String, val icon: String, val type: String)
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState); setContentView(R.layout.activity_main); requestAccess()
+                  val menus = listOf(
+                      Menu("ویدیوها", "همه فرمت‌ها: MKV, AVI, MP4...", "🎬", "video"),
+                      Menu("موسیقی و آهنگ", "پلیر متحرک سه‌بعدی", "🎵", "audio"),
+                      Menu("عکس‌ها", "گالری تصاویر", "🖼️", "image"),
+                      Menu("مرور فایل‌ها", "حافظه داخلی، فلش و USB + انتقال فایل", "📁", "files"),
+                      Menu("پوشه مخفی", "با رمز ۴ رقمی 🔒", "🔐", "vault"),
+                      Menu("تنظیمات", "تم‌ها، رمز و درباره برنامه", "⚙️", "settings")
+                  )
+                  val isTV = (resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK) == Configuration.UI_MODE_TYPE_TELEVISION
+                  val rv = findViewById<RecyclerView>(R.id.menuRecycler)
+                  rv.layoutManager = GridLayoutManager(this, if (isTV) 3 else 2)
+                  rv.adapter = MenuAdapter(menus) { open(it.type) }
+                  rv.post { rv.getChildAt(0)?.requestFocus() }
+              }
+              fun open(type: String) {
+                  when (type) {
+                      "video", "audio", "image" -> startActivity(Intent(this, MediaListActivity::class.java).putExtra("type", type))
+                      "files" -> startActivity(Intent(this, ExplorerActivity::class.java))
+                      "vault" -> startActivity(Intent(this, VaultActivity::class.java))
+                      "settings" -> startActivity(Intent(this, SettingsActivity::class.java))
+                  }
+              }
+              fun requestAccess() {
+                  if (Build.VERSION.SDK_INT >= 30 && !Environment.isExternalStorageManager()) {
+                      try { startActivity(Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, Uri.parse("package:$packageName"))) } catch (e: Exception) {}
+                  } else if (Build.VERSION.SDK_INT >= 33) {
+                      requestPermissions(arrayOf(Manifest.permission.READ_MEDIA_VIDEO, Manifest.permission.READ_MEDIA_AUDIO, Manifest.permission.READ_MEDIA_IMAGES), 100)
+                  } else {
+                      requestPermissions(arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE, Manifest.permission.WRITE_EXTERNAL_STORAGE), 100)
+                  }
+              }
+              inner class MenuAdapter(val items: List<Menu>, val click: (Menu) -> Unit) : RecyclerView.Adapter<MenuAdapter.VH>() {
+                  override fun onCreateViewHolder(p: ViewGroup, v: Int): VH = VH(LayoutInflater.from(p.context).inflate(R.layout.item_menu, p, false))
+                  override fun getItemCount() = items.size
+                  override fun onBindViewHolder(h: VH, pos: Int) { h.bind(items[pos], click) }
+                  inner class VH(view: View) : RecyclerView.ViewHolder(view) {
+                      fun bind(m: Menu, click: (Menu) -> Unit) {
+                          view.findViewById<TextView>(R.id.menuIcon).text = m.icon
+                          view.findViewById<TextView>(R.id.menuTitle).text = m.title
+                          view.findViewById<TextView>(R.id.menuSub).text = m.sub
+                          view.setOnClickListener { click(m) }
+                          view.cameraDistance = 9000 * view.resources.displayMetrics.density
+                          view.setOnFocusChangeListener { v, has ->
+                              if (has) v.animate().scaleX(1.09f).scaleY(1.09f).rotationY(-10f).rotationX(5f).setDuration(180).start()
+                              else v.animate().scaleX(1f).scaleY(1f).rotationY(0f).rotationX(0f).setDuration(180).start()
+                          }
+                      }
+                  }
+              }
+          }
+          EOF
+
+          cat > app/src/main/java/com/khodayeeshgh/player/MediaListActivity.kt <<'EOF'
+          package com.khodayeeshgh.player
+          import android.app.Activity
+          import android.content.Intent
+          import android.os.Bundle
+          import android.provider.MediaStore
+          import android.widget.TextView
+          import android.widget.Toast
+          import androidx.recyclerview.widget.LinearLayoutManager
+          import androidx.recyclerview.widget.RecyclerView
+
+          class MediaListActivity : Activity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState); setContentView(R.layout.activity_list)
+                  val type = intent.getStringExtra("type") ?: "video"
+                  findViewById<TextView>(R.id.titleText).text = when (type) { "video" -> "🎬 ویدیوها"; "audio" -> "🎵 موسیقی‌ها"; else -> "🖼️ عکس‌ها" }
+                  val items = load(type)
+                  if (items.isEmpty()) Toast.makeText(this, "فایلی پیدا نشد. از بخش مرور فایل‌ها USB را هم می‌توانید باز کنید", Toast.LENGTH_LONG).show()
+                  val rv = findViewById<RecyclerView>(R.id.recycler); rv.layoutManager = LinearLayoutManager(this)
+                  rv.adapter = MediaAdapter(items, { item ->
+                      if (type == "audio") {
+                          val paths = ArrayList(items.map { it.path }); val idx = items.indexOf(item)
+                          startActivity(Intent(this, MusicPlayerActivity::class.java).putExtra("paths", paths).putExtra("index", idx).putExtra("path", item.path))
+                      } else MediaUtil.play(this, item.path)
+                  }, { item -> FileActions.show(this, item, false) })
+              }
+              fun load(type: String): MutableList<MediaItem> {
+                  val list = mutableListOf<MediaItem>()
+                  try {
+                      val uri = when (type) { "video" -> MediaStore.Video.Media.EXTERNAL_CONTENT_URI; "audio" -> MediaStore.Audio.Media.EXTERNAL_CONTENT_URI; else -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI }
+                      val proj = if (type == "image") arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATA, MediaStore.MediaColumns.SIZE)
+                          else arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.DATA, MediaStore.MediaColumns.DURATION, MediaStore.MediaColumns.SIZE)
+                      contentResolver.query(uri, proj, null, null, MediaStore.MediaColumns.DATE_ADDED + " DESC")?.use { c ->
+                          while (c.moveToNext()) {
+                              val name = c.getString(0) ?: continue; val path = c.getString(1) ?: continue
+                              val dur = if (type == "image") 0L else c.getLong(2)
+                              val size = if (type == "image") c.getLong(2) else c.getLong(3)
+                              list.add(MediaItem(name, path, dur, size))
+                          }
+                      }
+                  } catch (e: Exception) {}
+                  return list
+              }
+          }
+          EOF
+
+          cat > app/src/main/java/com/khodayeeshgh/player/ExplorerActivity.kt <<'EOF'
+          package com.khodayeeshgh.player
+          import android.app.Activity
+          import android.os.Bundle
+          import android.os.Environment
+          import android.view.View
+          import android.widget.Button
+          import android.widget.TextView
+          import androidx.recyclerview.widget.LinearLayoutManager
+          import androidx.recyclerview.widget.RecyclerView
+          import java.io.File
+
+          class ExplorerActivity : Activity() {
+              var currentPath = Environment.getExternalStorageDirectory().path
+              lateinit var pathText: TextView; lateinit var rv: RecyclerView
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState); setContentView(R.layout.activity_list)
+                  findViewById<TextView>(R.id.titleText).text = "📁 مرور فایل‌ها و انتقال"
+                  pathText = findViewById(R.id.pathText); rv = findViewById(R.id.recycler); rv.layoutManager = LinearLayoutManager(this)
+                  val internal = findViewById<Button>(R.id.internalBtn); val root = findViewById<Button>(R.id.rootBtn); val up = findViewById<Button>(R.id.upBtn)
+                  internal.visibility = View.VISIBLE; root.visibility = View.VISIBLE; up.visibility = View.VISIBLE
+                  internal.setOnClickListener { load(Environment.getExternalStorageDirectory().path) }
+                  root.setOnClickListener { load("/storage") }
+                  up.setOnClickListener { File(currentPath).parentFile?.let { load(it.absolutePath) } }
+                  load(currentPath)
+              }
+              fun load(path: String) {
+                  currentPath = path; pathText.text = path
+                  val files = File(path).listFiles()?.sortedWith(compareBy({ !it.isDirectory }, { it.name.lowercase() })) ?: emptyList()
+                  val items = files.map { MediaItem(it.name, it.absolutePath, 0, it.length()) }.toMutableList()
+                  rv.adapter = MediaAdapter(items, { item ->
+                      val f = File(item.path); if (f.isDirectory) load(item.path) else MediaUtil.play(this, item.path)
+                  }, { item -> FileActions.show(this, item, false) })
+              }
+          }
+          EOF
+
+          cat > app/src/main/java/com/khodayeeshgh/player/VideoPlayerActivity.kt <<'EOF'
+          package com.khodayeeshgh.player
+          import android.app.Activity
+          import android.net.Uri
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.view.KeyEvent
+          import android.widget.Button
+          import android.widget.SeekBar
+          import android.widget.TextView
+          import org.videolan.libvlc.LibVLC
+          import org.videolan.libvlc.Media
+          import org.videolan.libvlc.MediaPlayer
+          import org.videolan.libvlc.util.VLCVideoLayout
+          import java.io.File
+
+          class VideoPlayerActivity : Activity() {
+              private var libVLC: LibVLC? = null; private var mediaPlayer: MediaPlayer? = null
+              private val handler = Handler(Looper.getMainLooper())
+              private var speedIdx = 1; val speeds = floatArrayOf(0.5f, 1f, 1.25f, 1.5f, 2f)
+              lateinit var seekBar: SeekBar; lateinit var playBtn: Button; lateinit var timeText: TextView
+              private val updater = object : Runnable { override fun run() { updateSeek(); handler.postDelayed(this, 500) } }
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState); setContentView(R.layout.activity_video)
+                  val path = intent.getStringExtra("path") ?: ""
+                  findViewById<TextView>(R.id.titleText).text = File(path).name
+                  seekBar = findViewById(R.id.seekBar); playBtn = findViewById(R.id.btnPlay); timeText = findViewById(R.id.timeText)
+                  libVLC = LibVLC(this, arrayListOf("--no-video-title-show", "--avcodec-hw=any", "--network-caching=1500", "--file-caching=1500"))
+                  mediaPlayer = MediaPlayer(libVLC)
+                  mediaPlayer?.attachViews(findViewById<VLCVideoLayout>(R.id.videoLayout), null, false, false)
+                  val media = Media(this, Uri.fromFile(File(path))); mediaPlayer?.media = media; media.release()
+                  mediaPlayer?.play()
+                  playBtn.setOnClickListener { toggle() }
+                  findViewById<Button>(R.id.btnBack10).setOnClickListener { seekBy(-10000) }
+                  findViewById<Button>(R.id.btnForward10).setOnClickListener { seekBy(10000) }
+                  findViewById<Button>(R.id.btnBack).setOnClickListener { finish() }
+                  val speedBtn = findViewById<Button>(R.id.btnSpeed)
+                  speedBtn.setOnClickListener { speedIdx = (speedIdx + 1) % speeds.size; mediaPlayer?.rate = speeds[speedIdx]; speedBtn.text = "سرعت ${speeds[speedIdx]}x" }
+                  seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                      override fun onProgressChanged(s: SeekBar?, p: Int, from: Boolean) {}
+                      override fun onStartTrackingTouch(s: SeekBar?) {}
+                      override fun onStopTrackingTouch(s: SeekBar?) { mediaPlayer?.time = s?.progress?.toLong() ?: 0L }
+                  })
+                  mediaPlayer?.setEventListener(object : MediaPlayer.EventListener {
+                      override fun onEvent(event: MediaPlayer.Event) { if (event.type == MediaPlayer.Event.EndReached) finish() }
+                  })
+                  handler.post(updater)
+              }
+              fun toggle() { val mp = mediaPlayer ?: return; if (mp.isPlaying) { mp.pause(); playBtn.text = "▶️ پخش" } else { mp.play(); playBtn.text = "⏸ توقف" } }
+              fun seekBy(ms: Long) { val mp = mediaPlayer ?: return; mp.time = (mp.time + ms).coerceAtLeast(0) }
+              fun updateSeek() {
+                  val mp = mediaPlayer ?: return; val len = mp.length
+                  if (len > 0) { seekBar.max = len.toInt(); if (!seekBar.isPressed) seekBar.progress = mp.time.toInt(); timeText.text = "${MediaUtil.formatTime(mp.time)} / ${MediaUtil.formatTime(len)}" }
+              }
+              override fun onKeyDown(kc: Int, event: KeyEvent?): Boolean {
+                  if (kc == KeyEvent.KEYCODE_DPAD_CENTER || kc == KeyEvent.KEYCODE_ENTER) { toggle(); return true }
+                  return super.onKeyDown(kc, event)
+              }
+              override fun onPause() { mediaPlayer?.pause(); super.onPause() }
+              override fun onDestroy() { handler.removeCallbacks(updater); mediaPlayer?.stop(); mediaPlayer?.detachViews(); mediaPlayer?.release(); libVLC?.release(); super.onDestroy() }
+          }
+          EOF
+
+          cat > app/src/main/java/com/khodayeeshgh/player/MusicPlayerActivity.kt <<'EOF'
+          package com.khodayeeshgh.player
+          import android.animation.ObjectAnimator
+          import android.animation.ValueAnimator
+          import android.app.Activity
+          import android.graphics.BitmapFactory
+          import android.media.MediaMetadataRetriever
+          import android.net.Uri
+          import android.os.Bundle
+          import android.os.Handler
+          import android.os.Looper
+          import android.view.animation.LinearInterpolator
+          import android.widget.Button
+          import android.widget.ImageView
+          import android.widget.SeekBar
+          import android.widget.TextView
+          import androidx.media3.common.Player
+          import androidx.media3.exoplayer.ExoPlayer
+          import java.io.File
+
+          class MusicPlayerActivity : Activity() {
+              var player: ExoPlayer? = null
+              var paths = ArrayList<String>(); var index = 0
+              lateinit var seekBar: SeekBar; lateinit var playBtn: Button; lateinit var titleText: TextView
+              lateinit var subText: TextView; lateinit var timeText: TextView; lateinit var album: ImageView; lateinit var visualizer: VisualizerView
+              var rotateAnimator: ObjectAnimator? = null
+              val handler = Handler(Looper.getMainLooper())
+              val updater = object : Runnable { override fun run() {
+                  val p = player
+                  if (p != null && p.duration > 0) { seekBar.max = p.duration.toInt(); if (!seekBar.isPressed) seekBar.progress = p.currentPosition.toInt(); timeText.text = "${MediaUtil.formatTime(p.currentPosition)} / ${MediaUtil.formatTime(p.duration)}" }
+                  visualizer.playing = p?.isPlaying == true
+                  handler.postDelayed(this, 350)
+              } }
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState); setContentView(R.layout.activity_music)
+                  paths = intent.getStringArrayListExtra("paths") ?: ArrayList(listOfNotNull(intent.getStringExtra("path")))
+                  index = intent.getIntExtra("index", 0).coerceIn(0, (paths.size - 1).coerceAtLeast(0))
+                  seekBar = findViewById(R.id.seekBar); playBtn = findViewById(R.id.btnPlay); titleText = findViewById(R.id.titleText)
+                  subText = findViewById(R.id.subText); timeText = findViewById(R.id.timeText); album = findViewById(R.id.albumImage); visualizer = findViewById(R.id.visualizer)
+                  album.setImageResource(android.R.drawable.ic_media_music)
+                  rotateAnimator = ObjectAnimator.ofFloat(album, "rotation", 0f, 360f).apply { duration = 14000; repeatCount = ValueAnimator.INFINITE; interpolator = LinearInterpolator() }
+                  player = ExoPlayer.Builder(this).build()
+                  if (paths.isNotEmpty()) player?.setMediaItems(paths.map { androidx.media3.common.MediaItem.fromUri(Uri.fromFile(File(it))) })
+                  player?.prepare(); player?.playWhenReady = true
+                  findViewById<Button>(R.id.btnPlay).setOnClickListener { val p = player ?: return@setOnClickListener; if (p.isPlaying) p.pause() else p.play() }
+                  findViewById<Button>(R.id.btnNext).setOnClickListener { if (player?.hasNextMediaItem() == true) player?.seekToNextMediaItem() }
+                  findViewById<Button>(R.id.btnPrev).setOnClickListener { if (player?.hasPreviousMediaItem() == true) player?.seekToPreviousMediaItem() }
+                  seekBar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+                      override fun onProgressChanged(s: SeekBar?, p: Int, from: Boolean) {}
+                      override fun onStartTrackingTouch(s: SeekBar?) {}
+                      override fun onStopTrackingTouch(s: SeekBar?) { player?.seekTo(s?.progress?.toLong() ?: 0L) }
+                  })
+                  player?.addListener(object : Player.Listener {
+                      override fun onPlaybackStateChanged(state: Int) { if (state == Player.STATE_READY) updateInfo() }
+                      override fun onMediaItemTransition(mediaItem: androidx.media3.common.MediaItem?, reason: Int) { updateInfo() }
+                      override fun onIsPlayingChanged(playing: Boolean) {
+                          playBtn.text = if (playing) "⏸ توقف" else "▶️ پخش"; visualizer.playing = playing
+                          if (playing) rotateAnimator?.resume() else rotateAnimator?.pause()
+                      }
+                  })
+                  updateInfo(); handler.post(updater)
+              }
+              fun updateInfo() {
+                  val p = player ?: return; if (paths.isEmpty()) return
+                  index = p.currentMediaItemIndex.coerceIn(0, paths.lastIndex)
+                  val f = File(paths[index]); titleText.text = f.nameWithoutExtension; subText.text = f.parent ?: paths[index]
+                  try {
+                      val r = MediaMetadataRetriever(); r.setDataSource(paths[index]); val pic = r.embeddedPicture
+                      if (pic != null) album.setImageBitmap(BitmapFactory.decodeByteArray(pic, 0, pic.size)) else album.setImageResource(android.R.drawable.ic_media_music)
+                      r.release()
+                  } catch (e: Exception) {}
+              }
+              override fun onDestroy() { handler.removeCallbacks(updater); rotateAnimator?.cancel(); player?.release(); super.onDestroy() }
+          }
+          EOF
+
+          cat > app/src/main/java/com/khodayeeshgh/player/ImageViewerActivity.kt <<'EOF'
+          package com.khodayeeshgh.player
+          import android.app.Activity
+          import android.os.Bundle
+          import android.widget.ImageView
+          import com.bumptech.glide.Glide
+          import java.io.File
+          class ImageViewerActivity : Activity() {
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState); setContentView(R.layout.activity_image)
+                  val path = intent.getStringExtra("path") ?: ""
+                  Glide.with(this).load(File(path)).fitCenter().into(findViewById<ImageView>(R.id.imageView))
+              }
+          }
+          EOF
+
+          cat > app/src/main/java/com/khodayeeshgh/player/VaultActivity.kt <<'EOF'
+          package com.khodayeeshgh.player
+          import android.app.Activity
+          import android.os.Bundle
+          import android.view.View
+          import android.widget.*
+          import androidx.recyclerview.widget.LinearLayoutManager
+          import androidx.recyclerview.widget.RecyclerView
+
+          class VaultActivity : Activity() {
+              var pinInput = ""; var unlocked = false
+              lateinit var pinContainer: LinearLayout; lateinit var pinDots: TextView; lateinit var hint: TextView
+              lateinit var rv: RecyclerView; lateinit var lockBtn: Button
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState); setContentView(R.layout.activity_vault)
+                  pinContainer = findViewById(R.id.pinContainer); pinDots = findViewById(R.id.pinDots); hint = findViewById(R.id.hintText)
+                  rv = findViewById(R.id.vaultRecycler); lockBtn = findViewById(R.id.lockBtn); rv.layoutManager = LinearLayoutManager(this)
+                  hint.text = if (VaultManager.getPin(this) == null) "برای اولین بار یک رمز ۴ رقمی تعیین کنید" else "رمز ۴ رقمی را وارد کنید"
+                  lockBtn.setOnClickListener { lock() }
+                  updateDots(); buildPad()
+              }
+              fun buildPad() {
+                  val grid = GridLayout(this); grid.columnCount = 3
+                  val labels = listOf("1","2","3","4","5","6","7","8","9","","0","⌫")
+                  for (label in labels) {
+                      val b = Button(this); b.text = label; b.textSize = 22f; b.isFocusable = true
+                      val lp = GridLayout.LayoutParams(); lp.width = 300; lp.height = 180; lp.setMargins(8, 8, 8, 8); b.layoutParams = lp
+                      b.setOnClickListener {
+                          when (label) {
+                              "⌫" -> if (pinInput.isNotEmpty()) pinInput = pinInput.dropLast(1)
+                              "" -> {}
+                              else -> if (pinInput.length < 4) pinInput += label
+                          }
+                          updateDots(); if (pinInput.length == 4) checkPin()
+                      }
+                      grid.addView(b)
+                  }
+                  pinContainer.addView(grid); pinContainer.post { pinContainer.getChildAt(0)?.getChildAt(0)?.requestFocus() }
+              }
+              fun updateDots() { pinDots.text = "●".repeat(pinInput.length) + "○".repeat(4 - pinInput.length) }
+              fun checkPin() {
+                  val saved = VaultManager.getPin(this)
+                  if (saved == null) { VaultManager.savePin(this, pinInput); Toast.makeText(this, "رمز ثبت شد 🔐 پوشه مخفی باز شد", Toast.LENGTH_LONG).show(); unlock() }
+                  else if (saved == pinInput) unlock()
+                  else { Toast.makeText(this, "رمز اشتباه است ❌", Toast.LENGTH_SHORT).show(); pinInput = ""; updateDots() }
+              }
+              fun unlock() {
+                  unlocked = true; pinContainer.visibility = View.GONE; pinDots.visibility = View.GONE
+                  hint.text = "پوشه مخفی باز است 🔓 روی فایل بزنید تا انتقال/حذف کنید"
+                  lockBtn.visibility = View.VISIBLE; rv.visibility = View.VISIBLE; loadFiles()
+              }
+              fun lock() {
+                  unlocked = false; pinInput = ""; updateDots(); pinContainer.visibility = View.VISIBLE; pinDots.visibility = View.VISIBLE
+                  hint.text = if (VaultManager.getPin(this) == null) "برای اولین بار یک رمز ۴ رقمی تعیین کنید" else "رمز ۴ رقمی را وارد کنید"
+                  lockBtn.visibility = View.GONE; rv.visibility = View.GONE
+              }
+              fun loadFiles() {
+                  val files = VaultManager.vaultDir(this).listFiles()?.filter { it.isFile && it.name != ".nomedia" }?.sortedBy { it.name } ?: emptyList()
+                  val items = files.map { MediaItem(it.name, it.absolutePath, 0, it.length()) }.toMutableList()
+                  rv.adapter = MediaAdapter(items, { MediaUtil.play(this, it.path) }, { FileActions.show(this, it, true) })
+              }
+              override fun onResume() { super.onResume(); if (unlocked) loadFiles() }
+          }
+          EOF
+
+          cat > app/src/main/java/com/khodayeeshgh/player/SettingsActivity.kt <<'EOF'
+          package com.khodayeeshgh.player
+          import android.app.Activity
+          import android.content.Intent
+          import android.graphics.drawable.GradientDrawable
+          import android.net.Uri
+          import android.os.Bundle
+          import android.text.InputFilter
+          import android.text.InputType
+          import android.view.LayoutInflater
+          import android.view.View
+          import android.view.ViewGroup
+          import android.widget.*
+          import androidx.recyclerview.widget.LinearLayoutManager
+          import androidx.recyclerview.widget.RecyclerView
+
+          class SettingsActivity : Activity() {
+              lateinit var rv: RecyclerView
+              override fun onCreate(savedInstanceState: Bundle?) {
+                  super.onCreate(savedInstanceState); setContentView(R.layout.activity_settings)
+                  rv = findViewById(R.id.themeRecycler); rv.layoutManager = LinearLayoutManager(this, LinearLayoutManager.HORIZONTAL, false); rv.adapter = ThemeAdapter()
+                  findViewById<Button>(R.id.changePinBtn).setOnClickListener { showChangePin() }
+                  findViewById<TextView>(R.id.instaText).setOnClickListener {
+                      try { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://instagram.com/Hasan_m6824"))) } catch (e: Exception) {}
+                  }
+              }
+              fun showChangePin() {
+                  val input = EditText(this); input.inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_VARIATION_PASSWORD
+                  input.filters = arrayOf(InputFilter.LengthFilter(4)); input.hint = "رمز جدید ۴ رقمی"
+                  android.app.AlertDialog.Builder(this).setTitle("تغییر رمز پوشه مخفی").setView(input)
+                      .setPositiveButton("ذخیره") { _, _ ->
+                          val v = input.text.toString().trim()
+                          if (v.length == 4) { VaultManager.savePin(this, v); Toast.makeText(this, "رمز جدید ذخیره شد 🔐", Toast.LENGTH_SHORT).show() }
+                          else Toast.makeText(this, "رمز باید دقیقاً ۴ رقم باشد", Toast.LENGTH_SHORT).show()
+                      }.setNegativeButton("انصراف", null).show()
+              }
+              inner class ThemeAdapter : RecyclerView.Adapter<ThemeAdapter.VH>() {
+                  override fun onCreateViewHolder(p: ViewGroup, v: Int): VH = VH(LayoutInflater.from(p.context).inflate(R.layout.item_theme, p, false))
+                  override fun getItemCount() = ThemeManager.themes.size
+                  override fun onBindViewHolder(h: VH, pos: Int) { h.bind(pos) }
+                  inner class VH(view: View) : RecyclerView.ViewHolder(view) {
+                      fun bind(pos: Int) {
+                          val t = ThemeManager.themes[pos]
+                          view.findViewById<View>(R.id.themePreview).background = GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, intArrayOf(t.colors[0], t.colors[1], t.colors[2]))
+                          view.findViewById<TextView>(R.id.themeName).text = t.name
+                          view.setOnClickListener { ThemeManager.save(view.context, pos); notifyDataSetChanged(); Toast.makeText(view.context, "تم «${t.name}» انتخاب شد 🎨", Toast.LENGTH_SHORT).show() }
+                          view.setOnFocusChangeListener { v, has -> v.animate().scaleX(if (has) 1.08f else 1f).scaleY(if (has) 1.08f else 1f).setDuration(160).start() }
+                      }
+                  }
+              }
+              override fun onResume() { super.onResume(); rv.adapter?.notifyDataSetChanged() }
+          }
+          EOF
+
+      - name: Build APK
+        run: gradle assembleDebug --no-daemon
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: KhodayeEshgh-APK
+          path: app/build/outputs/apk/debug/app-debug.apk
