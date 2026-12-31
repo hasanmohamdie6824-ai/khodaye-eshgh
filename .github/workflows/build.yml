@@ -975,6 +975,8 @@ jobs:
           cd app/src/main/java/com/khodayeeshgh/player
           sed -i 's/inner class VH(view: View)/inner class VH(val view: View)/' MainActivity.kt SettingsActivity.kt
           sed -i 's/android\.R\.drawable\.ic_media_music/R.drawable.ic_play/g' MusicPlayerActivity.kt
+          sed -i 's/Media(this, Uri/Media(libVLC!!, Uri/' VideoPlayerActivity.kt
+          sed -i 's/pinContainer\.getChildAt(0)?\.getChildAt(0)/(pinContainer.getChildAt(0) as? android.view.ViewGroup)?.getChildAt(0)/' VaultActivity.kt
       - name: Build APK
         run: gradle assembleDebug --no-daemon
 
